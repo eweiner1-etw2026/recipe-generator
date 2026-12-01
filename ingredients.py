@@ -1,6 +1,6 @@
 # Name: Rian Chowdhury, Kaylyn Sullivan, Emily Weiner
 # Email: rchowdh2@stevens.edu, ksulliv3@stevens.edu, eweiner1@stevens.edu
-# Date: 12/16/2026
+# Date: 12/18/2026
 # File Name: ingredients.py
 # Interpreter: Python 3.14.7
 # Description: Module used for importing the Ingredient class.
