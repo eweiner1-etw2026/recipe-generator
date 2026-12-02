@@ -4,46 +4,51 @@
 # File name: main.ipynb
 # Description: A Python program uses two user modules to take a few food items as input, return a list of possible recipes, and provide nutrition information for a selected recipe.
 
-# Import libraries
-from pathlib import Path
-import os
-from dotenv import load_dotenv
+# Import libraries.
+from pathlib import Path # Imports Path from built-in Python library pathlib. Represents and interacts with file and directory paths on the actual file system.
+import os # !!comment later!!
+from dotenv import load_dotenv # !!comment later!!
 
-# Load API key BEFORE importing Ingredient
-load_dotenv()
-print("API key loaded:", os.getenv("USDA_API_KEY") is not None)
+# Load API key BEFORE importing Ingredient.
+load_dotenv() # !!comment later!!
+print("API key loaded:", os.getenv("USDA_API_KEY") is not None) # Confirms if API key is loaded for troubleshooting purposes.
 
-# Import functions and classes from the two modules
-from recipegeneratorcodekaggle import load_recipes, ask_for_foods, find_recipes, choose_recipe
-from ingredients import Ingredient
+# Import functions and classes from the two modules.
+from recipegeneratorcodekaggle import load_recipes, ask_for_foods, find_recipes, choose_recipe # !!comment later!!
+from ingredients import Ingredient # !!comment later!! & find out why "ingredients" prints the first time the file runs? 
 
+# Assigns variable file name as the Kaggle CSV file.
 file_name = "RAW_recipes.csv"
 
-print("Please wait a minute for the recipes to load.")
-all_recipes = load_recipes(file_name)
-print(f"Loaded {len(all_recipes)} recipes.")
+# Calls recipegeneratorcodekaggle.py module to read Kaggle CSV file.
+print("\nPlease wait a minute for the recipes to load.") # Prints statement for user understanding.
+all_recipes = load_recipes(file_name) # Calls function load_recipes() from recipegeneratorcodekaggle.py module to read the Kaggle CSV file.
+print(f"Loaded {len(all_recipes)} recipes.") # Prints confirmation statement once the function is done running for user understanding.
 
-user_ingredients = ask_for_foods()
-recipe_matches = find_recipes(all_recipes, user_ingredients)
+# Calls recipegeneratorcodekaggle.py module to ask user for food items and return matching recipes.
+user_ingredients = ask_for_foods() # Calls function ask_for_foods() from recipegeneratorcodekaggle.py module to take at least one input ingredient from the user. Returns list that find_recipes() utilizes.
+recipe_matches = find_recipes(all_recipes, user_ingredients) # Calls function find_recipes() from recipegeneratorcodekaggle.py module to return the 5 shortest recipes that use every user inputted food. Uses all loaded recipes as argument "recipes" and the list created by ask_for_foods() as argument "foods".
 
-if recipe_matches:
-    print("\nMatching recipes:")
-    selected_recipe = choose_recipe(recipe_matches)
-else:
-    print("No recipes were found that use all of those ingredients.")
-    selected_recipe = None
+# Calls recipegeneratorcodekaggle.py module to allow user to select from the returned recipes.
+if recipe_matches: # Uses if statement to check if a list of matching recipes was created by recipegeneratorcodekaggle.py module function find_recipes().
+    print("\nMatching recipes:") # Prints header for readability.
+    selected_recipe = choose_recipe(recipe_matches) # Calls function choose_recipe() from recipegeneratorcodekaggle.py module to display the list of matches and return the one the user picks.
+else: # Runs if a list of matching recipes is not created by recipegeneratorcodekaggle.py module function find_recipes(). Acts as an exception scenario.
+    print("No recipes were found that use all of those ingredients.") # Prints statement for user understanding.
+    selected_recipe is None # Assigns variable selected_recipe to a null value.
 
-if selected_recipe == None:
-    print("No recipe was selected, so nutrition information cannot be retrieved.")
-else:
-    print("\nYou selected:")
-    print(selected_recipe)
-    ingredient_results = []
+# Checks if selected_recipe exists before beginning the nutrition lookup.
+if selected_recipe is None: # Uses an if statement to check if variable selected_recipe has a null value.
+    print("No recipe was selected, so nutrition information cannot be retrieved.") # Prints statement for user understanding.
+else: # Runs if the value of selected_recipe is not None, or a null value.
+    print(f"\nYou selected: {selected_recipe}") # Prints statment for readability and user understanding.
 
-    for recipe_ingredient in selected_recipe.ingredients:
-        print(f"Recipe ingredient: {recipe_ingredient}")
-        ingredient = Ingredient(recipe_ingredient)
-        ingredient.display_nutrient_data()
-        ingredient_results.append(ingredient)
+    # Calls ingredient.py module to perform nutrition lookup.
+    print("Recipe Nutrition Lookup:") # Header for readability. Outside for loop -- prints once.
+    for recipe_ingredient in selected_recipe.ingredients: # For loop iterates for each ingredient listed in a selected recipe according to the Kaggle CSV file.
+        print(f"\nRecipe ingredient: {recipe_ingredient}") # Prints the current recipe_ingredient for readability and user understanding.
+        print("Please select the one of the following 5 options that best fits the listed recipe ingredient above.") # Prints explanatory statement for user.
+        ingredient = Ingredient(recipe_ingredient) # Calls ingredient.py module to run the constructor with the current recipe ingredient as 'name'.
+        ingredient.display_nutrient_data() # Calls ingredient.py module's Ingredient class method display_nutrient_data() for the current recipe_ingredient.
 
-    print("\nNutrition lookup finished.")
+    print("\nNutrition lookup finished.") # Prints when ingredients.py module is done running. Outside for loop -- prints once.
