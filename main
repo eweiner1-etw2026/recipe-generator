@@ -1,0 +1,48 @@
+# Name: Rian Chowdhury, Kaylyn Sullivan, Emily Weiner
+# Email: rchowdh2@stevens.edu, ksulliv3@stevens.edu eweiner1@stevens.edu
+# Date: 12/16/2026
+# File name: main.ipynb
+# Python interpreter: Jupyter Notebook
+# Description: A Python program uses two user modules to take a few food items as input, return a list of possible recipes, and provide nutrition information for a selected recipe.
+
+from pathlib import Path
+import os
+from dotenv import load_dotenv 
+
+print("API key loaded:", os.getenv("USDA_API_KEY") is not None)
+
+from recipegeneratorcode import load_recipes, ask_for_foods, find_recipes, choose_recipe, print_nutrition_summary
+from ingredients import Ingredient
+from build_recipe_csv import build_csv
+
+file_name = "data.csv"
+
+if not Path(file_name).exists():
+    print(f"{file_name} not found. Building it from the Recipe1M JSON (this takes a minute)...")
+    build_csv(csv_path = file_name)
+    print(f"{file_name} built.")
+
+print("\nPlease wait a minute for the recipes to load.")
+all_recipes = load_recipes(file_name)
+print(f"Loaded {len(all_recipes)} recipes.\n")
+
+user_ingredients = ask_for_foods()
+recipe_matches = find_recipes(all_recipes, user_ingredients)
+
+if recipe_matches:
+    print("\nMatching recipes:")
+    selected_recipe = choose_recipe(recipe_matches)
+else:
+    print("No recipes were found that use all of those ingredients.")
+    selected_recipe = None
+
+if selected_recipe is None:
+    print("No recipe was selected, so nutrition information cannot be retrieved.")
+else:
+    print(f"\nYou selected: {selected_recipe}")
+    print("Recipe Nutrition Lookup:")
+    print("\nPlease select one of the following options that best fits the listed recipe ingredient(s).")
+    selected_recipe.ingredient_conversion()
+    print("\n")
+    print_nutrition_summary(selected_recipe)
+    print("\nNutrition lookup finished.")
