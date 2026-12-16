@@ -1,0 +1,56 @@
+# Name: Rian Chowdhury, Kaylyn Sullivan, Emily Weiner
+# Email: rchowdh2@stevens.edu, ksulliv3@stevens.edu eweiner1@stevens.edu
+# Date: 12/16/2026
+# File name: test_recipe_logic.py
+# Python interpreter: Python 3.14.7
+# Description: A Python program that uses Pytest test cases to validate program locgic for the recipe generator. It tests two functions: find_recipes() and to_grams()
+
+import os
+os.environ.setdefault("USDA_API_KEY", "test-key")
+
+import pytest
+from recipegeneratorcode import Recipe, find_recipes, to_grams
+
+def test_find_recipes():
+
+    
+    recipes = [
+       
+        Recipe("Cheese sandwich", [2, 1], ["slice", "slice"],
+               ["bread", "cheese"], ["Put cheese on bread."]),
+
+        Recipe("Bread and tomato", [2, 1], ["slice", "whole"],
+               ["bread", "tomato"], ["Combine ingredients."]),
+
+        Recipe("Grilled cheese", [2, 1, 1], ["slice", "slice", "tbsp"],
+               ["bread", "cheese", "butter"], ["Grill the sandwich."]),
+    ]
+
+    results = find_recipes(recipes, ["bread", "cheese"])
+
+    assert len(results) == 2
+
+    assert results[0].name == "Cheese sandwich" 
+
+    assert results[1].name == "Grilled cheese" 
+
+def test_to_grams(): 
+    
+    ingredient = type("TestIngredient", (), {"portion_data": []})() 
+
+    grams, approx = to_grams(2, "kg", ingredient) 
+
+    assert grams == 2000 
+
+    assert approx is False 
+
+    grams, approx = to_grams(1, "cup", ingredient) 
+
+    assert grams == pytest.approx(236.6) 
+
+    assert approx is True 
+
+if __name__ == "__main__":
+    print("Begin Test")
+    pytest.main(["-v", "-s", "test_recipe_logic.py"])
+    print("End Test")
