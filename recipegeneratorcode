@@ -1,0 +1,31 @@
+import pandas as pd
+
+class Recipe:
+    """Stores one recipe: name, amounts, units, ingredients and steps"""
+    def __init__(self, name, amounts, units, ingredients, steps):
+        self.name = name
+        self.amounts = amounts
+        self.units = units
+        self.ingredients = ingredients
+        self.steps = steps
+
+    def uses(self, food):
+        """Prevents incorrect matching (ham won't match graham)"""
+        for ingredient in self.ingredients:
+            if (" " + food) in (" " + ingredient):
+                return True
+        return False
+
+    def __str__(self):
+        text = f"{self.name}\n\nIngredients:\n"
+        rows = zip(self.amounts, self.units, self.ingredients) #line up amount, unit, ingredient
+        for amount, unit, ingredient in rows:
+            text = text + f"- {amount} {unit} {ingredient}\n"
+        text = text + "\nSteps:\n"
+        for number, step in enumerate(self.steps):
+            text = text + f"{number + 1}. {step}\n" #count from 1
+        return text
+
+    def __lt__(self, other):
+        """Fewer ingredients counts as less than"""
+        return len(self.ingredients) < len(other.ingredients)
