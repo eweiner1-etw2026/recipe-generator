@@ -68,3 +68,18 @@ def ask_for_foods():
         foods = [food.strip() for food in text.split(",")
                  if food.strip() != ""]
     return foods
+
+def find_recipes(recipes, foods):
+    """Returns the 5 shortest recipes that use every food, no repeats"""
+    matches = [recipe for recipe in recipes
+               if all((recipe.uses(food) for food in foods))]
+    matches.sort()
+    results = []
+    names = set()
+    for recipe in matches:
+        if recipe.name not in names: #skip repeats
+            results.append(recipe)
+            names.add(recipe.name)
+        if len(results) == 5:
+            break
+    return results
