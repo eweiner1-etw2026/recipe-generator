@@ -40,3 +40,31 @@ def fix_amount(amount, unit):
         return fractions[amount]
     return round(float(amount), 2)
 
+def load_recipes(file_name):
+    """Reads the CSV file and returns a list of Recipe objects"""
+    table = pd.read_csv(file_name)
+    rows = zip(table.loc[:, "Name"],
+               table.loc[:, "Ingredient Quantities"],
+               table.loc[:, "Ingredient Units"],
+               table.loc[:, "Ingredient Names"],
+               table.loc[:, "Steps"])
+    recipes = []
+    for name, amounts, units, ingredients, steps in rows:
+        units = units.split(";;") #the items in the data are split by ;;
+        amounts = amounts.split(";;")
+        amounts = [fix_amount(amount, unit)
+                   for amount, unit in zip(amounts, units)]
+        recipes.append(Recipe(name, amounts, units,
+                              ingredients.split(";;"),
+                              steps.split(";;")))
+    return recipes
+
+def ask_for_foods():
+    """Asks until the user types at least one food, returns a list"""
+    foods = []
+    while len(foods) == 0:
+        text = input("Type your ingredients, separated by commas: ")
+        text = text.lower()
+        foods = [food.strip() for food in text.split(",")
+                 if food.strip() != ""]
+    return foods
