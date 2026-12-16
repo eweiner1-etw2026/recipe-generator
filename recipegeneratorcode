@@ -29,3 +29,14 @@ class Recipe:
     def __lt__(self, other):
         """Fewer ingredients counts as less than"""
         return len(self.ingredients) < len(other.ingredients)
+
+def fix_amount(amount, unit):
+    """Turns text amount into a number"""
+    fractions = {"12.0": 0.5, "14.0": 0.25, "34.0": 0.75, #fix broken fractions 1/2 became 12
+                 "13.0": 0.33, "23.0": 0.67, "18.0": 0.13,
+                 "38.0": 0.38, "58.0": 0.63, "78.0": 0.88}
+    small_units = {"cup", "teaspoon", "tablespoon"}
+    if unit in small_units and amount in fractions:
+        return fractions[amount]
+    return round(float(amount), 2)
+
