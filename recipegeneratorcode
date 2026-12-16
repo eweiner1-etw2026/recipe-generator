@@ -1,3 +1,10 @@
+# Name: Rian Chowdhury, Kaylyn Sullivan, Emily Weiner
+# Email: rchowdh2@stevens.edu, ksulliv3@stevens.edu, eweiner1@stevens.edu
+# Date: 12/16/2026
+# File Name: recipegeneratorcode.py
+# Interpreter: Python 3.14.7
+# Description: User types in foods, a recipe is given back to them
+
 import pandas as pd
 
 class Recipe:
@@ -83,3 +90,26 @@ def find_recipes(recipes, foods):
         if len(results) == 5:
             break
     return results
+
+def choose_recipe(matches):
+    """Shows the matches and returns the one the user picks"""
+    for number, recipe in enumerate(matches):
+        count = len(recipe.ingredients)
+        print(f"{number + 1}. {recipe.name} ({count} ingredients)")
+    while True:
+        choice = input(f"Pick a recipe (1-{len(matches)}): ")
+        try:
+            number = int(choice)
+            if 1 <= number <= len(matches):
+                return matches[number - 1]
+        except ValueError: #user didn't type a number
+            print("Type a number")
+
+#only runs when this file is run directly, not when imported
+if __name__ == "__main__":
+    all_recipes = load_recipes("data.csv")
+    matches = find_recipes(all_recipes, ask_for_foods())
+    if len(matches) == 0:
+        print("No recipes use all of those ingredients")
+    else:
+        print(choose_recipe(matches))
