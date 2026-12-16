@@ -5,10 +5,94 @@
 # Interpreter: Python 3.14.7
 # Description: User types in foods, a recipe is given back to them
 
+from ingredients import Ingredient
 import pandas as pd
+
+# KEY NUTRIENTS TO DISPLAY
+KEY_NUTRIENTS = [("Energy", "kcal", "Calories"), ("Protein", "g", "Protein"),
+                 ("Total lipid (fat)", "g", "Total Fat"),
+                 ("Fatty acids, total saturated", "g", "Saturated Fat"),
+                 ("Cholesterol", "mg", "Cholesterol"), ("Sodium, Na", "mg", "Sodium"),
+                 ("Carbohydrate, by difference", "g", "Total Carbohydrate"),
+                 ("Fiber, total dietary", "g", "Dietary Fiber"),
+                 ("Total Sugars", "g", "Total Sugars")]
+
+# CONVERSION FACTORS AND UNIT ALIASES
+WEIGHT_G = {"g": 1, "kg": 1000, "ounce": 28.35, "pound": 453.6}
+VOLUME_ML = {"cup": 236.6, "tablespoon": 14.79, "teaspoon": 4.93, "fl. oz": 29.57,
+             "ml": 1, "liter": 1000, "pint": 473.2, "quart": 946.4, "gallon": 3785,
+             "pinch": 0.31, "dash": 0.62, "drop": 0.05, "shot": 44.4}
+ALIASES = {"cups": "cup", "c": "cup", "tbsp": "tablespoon", "tablespoons": "tablespoon",
+           "tsp": "teaspoon", "teaspoons": "teaspoon", "fl": "fl. oz", "mlt": "ml"}
+NAME_ALIASES = {"Sugars, Total": "Total Sugars", "Sugars, Total NLEA": "Total Sugars"}
+
+def label_unit(label):
+    """
+    'g per cup, sliced' -> 'cup'. None if the label isn't grams per a volume unit.
+    """
+    parts = label.split(" per ", 1)
+    if len(parts) != 2 or parts[0].lower() not in ("g", "grm"):
+        return None # SKIPS "MLT per cup": mL, NOT GRAMS
+    words = parts[1].replace(",", " ").replace("(", " ").split()
+    if not words:
+        return None
+    word = ALIASES.get(words[0].lower(), words[0].lower())
+    return word if word in VOLUME_ML else None # SKIPS "fruit", "RACC", etc.
+
+def grams_per_ml(portion_data):
+    """
+    Returns the density (g/mL) from the first portion that's grams per a volume unit,
+    or None if no usable portion exists.
+    """
+    for grams, label in portion_data:
+        unit = label_unit(label)
+        if unit:
+            return grams / VOLUME_ML[unit]
+    return None # NO USABLE PORTION FOUND; to_grams() APPLIES THE WATER FALLBACK
+
+def to_grams(amount, unit, ingredient):
+    """
+    Converts a recipe ingredient's amount to grams.
+    Weight units (g, kg, ounce, pound) are converted directly using fixed factors.
+    Volume units (cup, tablespoon, teaspoon, etc.) are converted to mL, then to grams
+    using the ingredient's density from its USDA portion data. If no usable portion
+    data exists, the density of water (1 g/mL) is assumed.
+
+    Parameters:
+        amount: The quantity of the ingredient (float).
+        unit: The recipe unit (e.g. "cup", "ounce").
+        ingredient: The Ingredient object, used for its portion_data.
+
+    Returns a tuple (grams, approx):
+        grams: The weight in grams, or None if the unit cannot be converted.
+        approx: True if the water density estimate was used, False otherwise.
+    """
+    if unit in WEIGHT_G:
+        return amount * WEIGHT_G[unit], False
+    if unit in VOLUME_ML:
+        density = grams_per_ml(ingredient.portion_data)
+        approx = density is None
+        if approx:
+            density = 1.0  # USE WATER DENSITY AS A FALLBACK
+        return amount * VOLUME_ML[unit] * density, approx
+    return None, False # CANNOT CONVERT UNITS SUCH AS "scoop", "glass", "bushel"
+
+def print_nutrition_summary(recipe):
+    """
+    Prints the label-style totals and any notes for a converted recipe.
+    """
+    totals, notes = recipe.nutrition_totals()
+    print("Nutrition for the whole recipe (all servings combined):")
+    for name, unit, label in KEY_NUTRIENTS:
+        value = totals.get((name, unit))
+        if value is not None:
+            print(f"{label}: {value:.1f} {unit}")
+    for note in notes:
+        print("Note:", note)
 
 class Recipe:
     """Stores one recipe: name, amounts, units, ingredients and steps"""
+
     def __init__(self, name, amounts, units, ingredients, steps):
         self.name = name
         self.amounts = amounts
@@ -22,6 +106,41 @@ class Recipe:
             if (" " + food) in (" " + ingredient):
                 return True
         return False
+
+    def ingredient_conversion(self):
+        """Converts ingredients list from list of strings to list of objects of Ingredient class"""
+        converted_ingredients = []
+        for i in self.ingredients:
+            print(f"\nRecipe ingredient: {i}")
+            converted_i = Ingredient(i) # COMPOSITION
+            converted_ingredients.append(converted_i)
+        self.ingredients = converted_ingredients
+
+    def nutrition_totals(self):
+        """Returns ({(nutrient name, unit): total}, [notes]) for the whole recipe."""
+        totals, notes = {}, []
+        for amount, unit, ingredient in zip(self.amounts, self.units, self.ingredients):
+            grams, approx = to_grams(amount, unit, ingredient)
+            if grams is None or not ingredient.nutrition_data:
+                notes.append(f"Skipped {ingredient.name} (no usable unit or data)")
+                continue
+            if approx:
+                notes.append(f"{ingredient.name}: density estimated as water")
+            energy_counted = False
+            for n in ingredient.nutrition_data:
+                value = n.get("amount")
+                info = n.get("nutrient", {})
+                name, unit_name = info.get("name") or "", info.get("unitName")
+                if value is None:
+                    continue
+                if name.startswith("Energy"): # FOODS LIST CALORIES UNDER DIFFERENT NAMES; COUNT ONLY THE FIRST kcal VALUE
+                    if unit_name != "kcal" or energy_counted:
+                        continue
+                    name, energy_counted = "Energy", True
+                name = NAME_ALIASES.get(name, name)
+                key = (name, unit_name)
+                totals[key] = totals.get(key, 0) + value * grams / 100
+        return totals, notes
 
     def __str__(self):
         text = f"{self.name}\n\nIngredients:\n"
@@ -102,6 +221,7 @@ def choose_recipe(matches):
             number = int(choice)
             if 1 <= number <= len(matches):
                 return matches[number - 1]
+            print(f"Pick a number from 1-{len(matches)}")
         except ValueError: #user didn't type a number
             print("Type a number")
 
@@ -112,4 +232,13 @@ if __name__ == "__main__":
     if len(matches) == 0:
         print("No recipes use all of those ingredients")
     else:
-        print(choose_recipe(matches))
+        x = choose_recipe(matches)
+        print(x)
+        print("\nNow gathering nutritional information on the recipe's ingredients:")
+        x.ingredient_conversion()
+        print("\n")
+        for i in x.ingredients:
+            print(f"Nutrition data for {i.name}:")
+            i.display_nutrient_data()
+            print("\n")
+        print_nutrition_summary(x)
