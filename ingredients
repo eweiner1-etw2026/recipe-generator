@@ -1,0 +1,111 @@
+# Name: Rian Chowdhury, Kaylyn Sullivan, Emily Weiner
+# Email: rchowdh2@stevens.edu, ksulliv3@stevens.edu, eweiner1@stevens.edu
+# Date: 12/16/2026
+# File Name: ingredients.py
+# Interpreter: Python 3.14.7
+# Description: Module used for importing the Ingredient class.
+
+import os
+import requests
+from fractions import Fraction
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Ingredient:
+    # CLASS ATTRIBUTES
+    api = os.environ['USDA_API_KEY'] # API KEY WILL BE INCLUDED IN .env FILE
+    base_url = 'https://api.nal.usda.gov/fdc/v1'
+
+    # CONSTRUCTOR
+    def __init__(self, name):
+        self.name = name
+        self.data_list = self.search() # INSTANCE METHODS ARE USED TO UPDATE INSTANCE ATTRIBUTES
+        selection = self.select_item()
+        if selection is not None:
+            self.item_description, self.item_id, self.dataType = selection # SETS DESCRIPTION, ID, AND DATA TYPE OF SELECTED RESULT
+        else:
+            self.item_description, self.item_id, self.dataType = None, None, None
+        self.details = self.fetch_details() # A SINGLE API REQUEST IS MADE
+        self.nutrition_data = self.nutrition()
+        del self.data_list # TEMPORARY INSTANCE ATTRIBUTE IS REMOVED ONCE ITEM ID AND NUTRITIONAL DATA ARE RETRIEVED
+
+    # INSTANCE METHODS
+    def search(self):
+        try:
+            full_url = f'{self.base_url}/foods/search'
+            search_parameters = {'api_key': self.api, 'query': self.name, 'pageSize': 50}
+            response = requests.get(full_url, params = search_parameters, timeout = 10)
+        except requests.exceptions.RequestException: # COVERS CONNECTION ERRORS AND TIMEOUTS
+            print('Connection Error')
+            return []
+        if response.status_code == 200: # STATUS CODE 200 INDICATES SUCCESSFUL CONNECTION TO DATABASE
+            data = response.json()
+            print('\n')
+            foods = data.get('foods', [])
+            standard = [f for f in foods if f.get('dataType') != 'Branded'] # LIMIT RESULTS TO TOP 5, AVOID "Branded" FOODS IF POSSIBLE
+            if standard:
+                foods = standard[:5]
+            else:
+                foods = foods[:5]
+                if foods:
+                    print('No standard results found; showing branded products instead.')
+            for food in foods: # get METHOD RETRIEVES DICTIONARY VALUES BASED ON KEY NAME, WITHOUT RISK OF KeyError
+                print(f'Description: {food.get('description')}')
+                print(f'FDC ID: {food.get('fdcId')}')
+                print('---')
+            return [food for food in foods]
+        else:
+            print(f'Error: {response.status_code}')
+            return []
+
+    def select_item(self):
+        if not self.data_list:
+            return None
+        x = input(f'\nSelect an option (1-{len(self.data_list)}), or press 0 to try again: ')
+        if not x.isdigit():
+            print('Invalid: must input a number')
+            return None
+        int_x = int(x)
+        if int_x == 0:
+            self.name = input('Please enter the name of the item: ')
+            self.data_list = self.search()
+            return self.select_item() # RETURN THE RETRY'S RESULT
+        if not 1 <= int_x <= len(self.data_list): # WORKS FOR RESULTS WITH LESS THAN 5 ENTRIES
+            print(f'Invalid: must be a number from 1-{len(self.data_list)}')
+            return None
+        selected = self.data_list[int_x - 1]
+        return [selected.get('description'), selected.get('fdcId'), selected.get('dataType')]
+
+    def fetch_details(self):
+        if self.item_id is None: # IF NOTHING IS SELECTED, NO API CALL IS MADE
+            return {}
+        try:
+            response = requests.get(f'{self.base_url}/food/{self.item_id}',
+                                    params = {'api_key': self.api}, timeout = 10)
+        except requests.exceptions.RequestException: # COVERS CONNECTION ERRORS AND TIMEOUTS
+            print('Connection Error')
+            return {}
+        if response.status_code != 200:
+            print(f'Error: {response.status_code}')
+            return {}
+        return response.json()
+
+    def nutrition(self):
+        return self.details.get('foodNutrients', [])
+
+    def display_nutrient_data(self):
+        if not self.nutrition_data:
+            print('No nutrient data is available.')
+        else:
+            print('Nutrients per 100 g/mL:\n') # PRINT ALL AVAILABLE NUTRITIONAL DATA FOR SELECTED RESULT
+            for nutrient in self.nutrition_data:
+                name = nutrient.get('nutrient', {}).get('name')
+                amount = nutrient.get('amount')
+                unit = nutrient.get('nutrient', {}).get('unitName')
+                if amount is not None:
+                    print(f'{name}: {amount} {unit}')
+
+    # OPERATOR OVERLOADING
+    def __str__(self): # WILL PRINT SELECTED ITEM NAME, DESCRIPTION, AND ID
+        return f'Name: {self.name}\nDescription: {self.item_description}\nFoodData Central ID: {self.item_id}\nData Type: {self.dataType}'
