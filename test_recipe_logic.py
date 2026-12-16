@@ -3,7 +3,7 @@
 # Date: 12/16/2026
 # File name: test_recipe_logic.py
 # Python interpreter: Python 3.14.7
-# Description: A Python program that uses Pytest test cases to validate program locgic for the recipe generator. It tests two functions: find_recipes() and to_grams()
+# Description: A Python program that uses Pytest test cases to validate program logic for the recipe generator. It tests two functions: find_recipes() and to_grams()
 
 import os # Imports built-in Python operating system module to allow for file path and environment variable handling.
 os.environ.setdefault("USDA_API_KEY", "test-key") # Provides a placeholder key since USDA API key is not needed.
