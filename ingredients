@@ -79,6 +79,7 @@ class Ingredient:
             self.item_description, self.item_id, self.dataType = None, None, None
         self.details = self.fetch_details() # A SINGLE API REQUEST IS MADE
         self.nutrition_data = self.nutrition()
+        self.portion_data = self.portions()
         del self.data_list # TEMPORARY INSTANCE ATTRIBUTE IS REMOVED ONCE ITEM ID AND NUTRITIONAL DATA ARE RETRIEVED
 
     # INSTANCE METHODS
@@ -192,3 +193,29 @@ class Ingredient:
     # OPERATOR OVERLOADING
     def __str__(self): # WILL PRINT SELECTED ITEM NAME, DESCRIPTION, AND ID
         return f'Name: {self.name}\nDescription: {self.item_description}\nFoodData Central ID: {self.item_id}\nData Type: {self.dataType}'
+
+# THE TEST CODE BELOW WILL NOT RUN IF THE MODULE IS IMPORTED
+if __name__ == '__main__':
+    x = input('Please enter the name of the item: ')
+    test_ingredient = Ingredient(x)
+    print('\n')
+    print(test_ingredient)
+    print('\n')
+    test_ingredient.display_nutrient_data()
+    print('\n')
+    print(test_ingredient.portion_data)
+    print('\n')
+    for key in test_ingredient.__dict__:
+        print(key) # PRINTS ALL OF THE INSTANCE ATTRIBUTES THAT CURRENTLY EXIST FOR THE OBJECT (KEYS)
+    print('\n')
+
+    print('\n')
+    y = input('Please enter the name of another item: ')
+    test_ingredient2 = Ingredient(y)
+    print('\n')
+    print(test_ingredient2)
+    print('\n')
+    test_ingredient2.display_nutrient_data()
+    print('\n')
+    print(test_ingredient2.portion_data)
+    print('\n')
