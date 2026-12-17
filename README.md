@@ -152,7 +152,7 @@ __Part 2 Requirements:__
 
 __Rubric Requirements:__
   1. Program correctness (20 points): Our program executes successfully and produces correct results for representative inputs, including relevant edge cases. Invalid inputs and errors are handled appropriately.
-  2. Part 1 requirements (20 points): Our project satisfies all ten Part 1 requirements, including meaningful classes and their relationship, functions, advanced libraries, exception handling, at least two functional PyTest test cases, data I/O, control flow, mutable and immutable types, special methods, documentation, and appropriate use of _\_\name\_\_.
+  2. Part 1 requirements (20 points): Our project satisfies all ten Part 1 requirements, including meaningful classes and their relationship, functions, advanced libraries, exception handling, at least two functional PyTest test cases, data I/O, control flow, mutable and immutable types, special methods, documentation, and appropriate use of _\_name\_\_.
   3. Part 2 requirements (10 points): The project meaningfully implements at least four components from Part 2. They are identified in this README.md above.
   4. Proper code structure (5 points): The main program is in main.ipynb, with supporting functions and classes organized into meaningful .py modules.
   4. Meaningful names and consistent formatting (5 points): Variables, functions, classes, and modules use descriptive names that follow Python naming conventions. Formatting is clear and consistent.
