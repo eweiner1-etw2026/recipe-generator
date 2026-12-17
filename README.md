@@ -227,3 +227,4 @@ __Contributions:__
 
 __Project Video Link:__\
 YouTube Unlisted Link: https://youtu.be/BNs8nxqjbqk
+* Note: Rian's camera was off for screen sharing purposes and Emily's camera was off due to complications with audio.
